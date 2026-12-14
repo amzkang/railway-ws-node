@@ -1,21 +1,32 @@
 const http = require('http');
 const net = require('net');
+const crypto = require('crypto');
 const { WebSocketServer } = require('ws');
 
 const PORT = process.env.PORT || 8080;
 const UUID = (process.env.UUID || '').toLowerCase();
-// 节点清单：域名|中文备注，多个用逗号分隔。部署拿到域名后填这里或用环境变量 NODES 覆盖
-const NODES = process.env.NODES || 'us-west-production-a48c1ebf.up.railway.app|美国加利福尼亚机房,sg-production-5fc81f83.up.railway.app|新加坡机房';
+// 节点清单只走环境变量 NODES（域名|中文备注，多个用逗号分隔），不写进公开仓库
+const NODES = process.env.NODES || '';
+// /sub 必须带 ?token=SUB_TOKEN 才能访问；未设置 SUB_TOKEN 时 /sub 一律 404（fail closed）
+const SUB_TOKEN = process.env.SUB_TOKEN || '';
+
+function tokenOk(given) {
+  if (!SUB_TOKEN || !given) return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(SUB_TOKEN);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+}
 
 function uuidToBytes(u) {
   return Buffer.from(u.replace(/-/g, ''), 'hex');
 }
 
 const server = http.createServer((req, res) => {
-  if (req.url === '/') {
+  const url = new URL(req.url, 'http://localhost');
+  if (url.pathname === '/') {
     res.writeHead(200, { 'Content-Type': 'text/plain' });
     res.end('ok');
-  } else if (req.url === '/sub') {
+  } else if (url.pathname === '/sub' && tokenOk(url.searchParams.get('token'))) {
     const links = NODES.split(',').filter(Boolean).map((entry) => {
       const [domain, name] = entry.split('|');
       return `vless://${UUID}@${domain}:443?encryption=none&security=tls&type=ws&host=${domain}&path=%2Fws#${encodeURIComponent(name || domain)}`;
