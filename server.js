@@ -5,7 +5,7 @@ const { WebSocketServer } = require('ws');
 const PORT = process.env.PORT || 8080;
 const UUID = (process.env.UUID || '').toLowerCase();
 // 节点清单：域名|中文备注，多个用逗号分隔。部署拿到域名后填这里或用环境变量 NODES 覆盖
-const NODES = process.env.NODES || '';
+const NODES = process.env.NODES || 'us-west-production-a48c1ebf.up.railway.app|美国加利福尼亚机房,sg-production-5fc81f83.up.railway.app|新加坡机房';
 
 function uuidToBytes(u) {
   return Buffer.from(u.replace(/-/g, ''), 'hex');
